@@ -2,10 +2,10 @@
 This guide walks through creating and running your first multiplayer game using GameFlow.
 
 By the end of this tutorial, you will:
-- Create your first game object
-- start a GameFlow server
-- Connect a web client
-- create a fully-functioning game.
+- Create your first game object.
+- start a GameFlow server.
+- Connect a web client to the GameFlow server.
+- create a fully-functioning game which utilizes the Gameflow framework.
 
 ## Table of Contents
 - [Prerequisites](#prerequisites)
@@ -14,19 +14,18 @@ By the end of this tutorial, you will:
 - [Creating a Game Server](#step-2-creating-a-game-server)
 - [Connecting a Game Client](#step-3-connecting-a-web-client)
 
-## Prerequisites:
+## Prerequisites
 Before starting, be sure to have:
-- Basic JavaScript knowledge
-- Node.js installed
-- npm initialized
-- A front-end application (optional, but React recommended)
+- Basic JavaScript knowledge.
+- Node.js installed, with npm.
+- A front-end application (optional, but React is recommended).
 
-This tutorial will set up a basic Tic-tac-toe game in React.
+This tutorial will set up a basic Tic-tac-toe game using Gameflow and React.
 
 ## Installation
-`gameflow` and `gameflow-client` currently exist as private packages. To use both in your porject:
+`gameflow` and `gameflow-client` currently exist as private packages within this repository. To use both in your project:
 - copy the [packages](packages) folder from this repository into your project.
-- add the following attribute to your `package.json` file:
+- add the following attributes to your `package.json` file:
 ```json
 {
 ...
@@ -43,7 +42,7 @@ This tutorial will set up a basic Tic-tac-toe game in React.
 This allows both packages to be imported as if they were a public npm package.
 
 ## Project Structure
-recommended project layout:
+the recommended file structure for this project is shown below:
 ```
 my-game-site/
 ├── client/ <-- for front-end client code.
@@ -54,6 +53,9 @@ my-game-site/
 ```
 
 ## Step 1: Creating a Game Object
+
+in `games/TicTacToe.js`, add:
+
 ```js
 import { GameObject } from "gameflow";
 
@@ -62,7 +64,9 @@ export class TicTacToe extends GameObject {
 }
 ```
 
-GameObject is the base class for all GameFlow games. To create your first game, the following methods must be overridden:
+GameObject is the base class for all GameFlow games. It allows you to manage game state and control how players interact with your game. Once you create a GameObject, GameFlow handles all of the client-server networking for you.
+
+To create your first game, the following methods must be added to our `TicTacToe` object:
 
 ### Defining Initial State
 
@@ -78,7 +82,7 @@ initialState() {
     };
 }
 ```
-The `initialState()` method determines game state at the very beginning of the game. In the case of TTT, this is an empty board along with the marks for each player.
+The `initialState()` method determines game state at the very beginning of the game. In the case of TicTacToe (TTT for short), this is an empty board along with the marks for each player.
 
 ### Validating turns
 ```js
@@ -95,6 +99,8 @@ In our TTT example, a valid turn is within the 3x3 board and must be placed on a
 ### Taking Turns
 
 ```js
+//despite the deconstruction of parameters here, 
+//this method also takes 'move' and 'gameState' as its parameters.
 takeTurn({ x, y }, { marks, board }) {
     //places the mark belonging to the current player.
     //arrays begin at 0, but player IDs begin at 1.
@@ -104,7 +110,7 @@ takeTurn({ x, y }, { marks, board }) {
 ```
 `takeTurn()` takes the same parameters as `isValidTurn()` (note: this example is using object decomposition on the `move` and `gameState` parameters).
 
-For moves in TicTacToe, we need to figure out whose turn it actually is (so we know whether to place an 'X' or an 'O'). To do this, `GameObject` provides a property called `whoseMove`. This property contains a number representing the current player, starting at 1.
+For moves in TicTacToe, we need to figure out whose turn it actually is (so we know whether to place an 'X' or an 'O'). To do this, each `GameObject` has a property called `whoseMove`. This property contains a number representing the current player, starting at 1.
 
 the server guarantees that `takeTurn()` will always be called *after* `isValidTurn()`, so there's no need to re-validate a turn in `takeTurn()`.
 
@@ -113,9 +119,11 @@ the server guarantees that `takeTurn()` will always be called *after* `isValidTu
 Tic-Tac-Toe can end in multiple different ways:
 - A winner is declared by getting 3 in a row
 - A draw occurs when the board is full.
-- A user quites the game.
+- A user quits the game.
 
-The GameFlow server automatically handles the event where a user quits the game (see Client Integration section below). For now, let's handle the case of a winner and draw.
+The GameFlow server automatically handles the case of a user quitting the game (which will be covered in more detail during [step 3](#step-3-connecting-a-web-client)). For now, let's handle the case of a winner and draw.
+
+in `TicTacToe.js`:
 
 ```js
 checkGameOver(gameState){
@@ -158,7 +166,7 @@ When the game should be ended, an object is returned. This object must have a pr
 
 The `winner` type is handled by the server so that clients can determine if they won or not. as additional data, the `winner` event must include the player number of the winning player (in the case of TicTacToe, the player who last made their move).
 
-Now to handle a draw.
+Now we'll handle a draw.
 
 ```js
 // draw
@@ -170,22 +178,23 @@ if (full) {
 
 for TicTacToe, we return a draw if the board is full but there wasn't a winner.
 
-Note: GameFlow can handle custom types of game endings, as long as your client handles them properly. As a general rule of thumb though, you should always implement the `winner` type though.
+Note: GameFlow can handle custom types of game endings, as long as your client handles them properly. As a general rule of thumb though, you should always implement the `winner` type.
 
-Finally, if the game should continue, `null` should be returned.
+Finally, if the game should continue, `null` is returned.
 
 ```js
 ... //all previous code
 //game continues
 return null;
+//end checkGameOver() method
 ```
 
 ### What you don't need to handle
 the GameFlow server handles many thigns for you, so that designing game objects is easier. 
-- Validating turns before they are placed
-- Synchronizing game state between clients
-- enforcing turn order (if it's not your turn, any moves sent will be rejected)
-- quitting the game
+- Validating turns before they are placed.
+- Synchronizing game state between clients.
+- enforcing turn order (if it's not your turn, any moves sent will be rejected).
+- quitting the game.
 
 Now you are ready to create a server which plays TicTacToe!
 
@@ -194,6 +203,7 @@ Now you are ready to create a server which plays TicTacToe!
 Creating a GameFlow Server is carried out mainly through one method: `createGameServer()`.For this example, let's run our server separately from our front-end on port 4000.
 
 in `server/gameflow-server.js`:
+
 ```js
 import { createGameServer } from "gameflow";
 import { TicTacToe } from "../games/TicTacToe.js"; //where our GameObject is located
@@ -205,12 +215,22 @@ const gameRegistry = {
 createGameServer({gameRegistry, port: 4000})
     .start();
 ```
-let's unpack each line here:
+
+let's unpack each line:
+
 ### Game Registry
-The game registry is a dictionary of games you want to run on the GameFlow server. You can include as many games as you'd like. The key value acts as an ID for clients to connect to the game (we'll get to that later in the tutorial).
+The game registry is a dictionary of games that can run on your GameFlow server. You can include as many games as you'd like. Each game has a string ID which allows clients to connect to the game.
+
+```js
+//a sample game registry.
+const gameRegistry = {
+    ///'ttt' is the string ID clients will use to join in Step 3.
+    ttt: TicTacToe,
+};
+```
 
 ### Server Options
-The GameFlow server can also take a variety of options. In the example above, we set the port number to be 4000. We also pass in our game registry as an option.
+The GameFlow server is highly configurable. In the example above, we set the port number to be 4000. We also pass in our game registry as an option.
 
 later in this tutorial, we'll be running our front-end on a different port (3000). Another option we can pass will prevent CORS issues. Long story short, passing in this `cors` option will enable port 3000 access to the server.
 
@@ -220,10 +240,10 @@ createGameServer({gameRegistry, port: 4000, cors: mycors})
     .start();
 ```
 
-see [here](../packages/server/README.md#server-options) for more details on server options.
+see [here](../packages/server/README.md#server-options) for more details on server configuration.
 
 ### Starting the server
-The server begins running by calling the `start()` function as shown above. You should see console messages that the server has begun running. The GameFlow server also features a built-in logger. see [here](../packages/server/README.md#logging) for more details on the logger.
+The server starts up by calling the `start()` function shown above. You should see console messages that the server has begun running. The GameFlow server also features a built-in logger. see [here](../packages/server/README.md#logging) for more details on the logger.
 
 ## Step 3: Connecting a Web Client
 
@@ -268,7 +288,7 @@ Once connected, the server begins sending events to the client.
 
 GameFlow communicates entirely through event handlers.
 
-Your client registers callbacks using methods like:
+Your client registers callbacks using methods such as:
 ```js
 client.onJoin(...)
 client.onMyTurn(...)
@@ -276,7 +296,7 @@ client.onStateUpdate(...)
 client.onGameOver(...)
 ```
 
-#### onJoin
+#### onJoin()
 
 Triggered when the player successfully joins the game.
 
@@ -293,7 +313,7 @@ or
 { status: "joined" } //both players have joined.
 ```
 
-#### onMyTurn
+#### onMyTurn()
 
 Triggered when the server determines the player can act.
 ```js
@@ -311,7 +331,7 @@ function handleMyTurn(setStatus, setMyTurn) {
 ```
 This is important because GameFlow is authoritative — the client should only allow moves when the server says it is valid.
 
-#### onStateUpdate
+#### onStateUpdate()
 
 Triggered whenever the game state changes.
 ```js
@@ -338,7 +358,7 @@ The client only renders it.
 
 The client should avoid locally modifying game data directly.
 
-#### onGameOver
+#### onGameOver()
 
 Triggered when the match ends.
 ```js
@@ -346,11 +366,7 @@ client.onGameOver((outcome) =>
     handleGameOver(outcome, setStatus)
 );
 ```
-This TicTacToe game handles:
-
-Wins
-Draws
-Quits
+This TicTacToe game handles three game over events: winner, draw, and quit.
 
 Example payloads:
 ```js
@@ -358,9 +374,11 @@ Example payloads:
     reason: "winner",
     isWinner: true
 }
+
 {
     reason: "draw"
 }
+
 {
     reason: "quit",
     quitter: "player2"
@@ -370,9 +388,7 @@ Example payloads:
 
 Players interact with the game by sending actions back to the server.
 
-Your example sends moves using:
-
-client.takeTurn({ x, y });
+The TTT example sends moves using `client.takeTurn({ x, y });`,
 
 Full example:
 ```js
@@ -384,10 +400,10 @@ function handleCellClick({ x, y }) {
 }
 ```
 The important idea here is:
-- The client sends an action request
-- The server validates it
-- The server broadcasts the updated game state
-- Clients re-render from the new state
+- The client sends an action request.
+- The server validates it.
+- The server broadcasts the updated game state.
+- Clients re-render from the new state.
 
 The client should never directly modify the board itself.
 
@@ -398,18 +414,18 @@ To quit the current game session:
 ```js
 client.quitGame();
 ```
-A common pattern is to attach this to a button:
+A good use case with React is to attach this method to a button:
 ```jsx
 <button onClick={() => client.quitGame()}>
     Quit Game
 </button>
 ```
 When a player quits:
-1. The client notifies the server
-2. The server ends the match
-3. both players receive an `onGameOver` event
+1. The client notifies the server.
+2. The server ends the match.
+3. both players receive an `onGameOver` event.
 4. The game outcome includes `"quit"` as the reason, and `"quitter"` as the player who quit the game. 
 
 The `OnGameOver()` handler we already created handles quit events.
 
-Now you should have a working game client that players can connect to and play Tic-Tac-Toe! For a fully working example of this, check out [this react demo!](../src/demos/react/)
+Now you should have a working game client that players can connect to and play Tic-Tac-Toe! For a fully working example of this, check out the [react demo](../src/demos/react/) in this repo.
