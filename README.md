@@ -1,4 +1,9 @@
 # GameFlow
+#### By Joseph Dolan | Advised by Dr. Yaodong Bi
+
+*This project was developed to fulfill the requirements of CMPS490 - Senior Capstone. To read the final paper, click [here](docs/cmps_490_final_report_dolan.pdf).*
+
+## Introduction
 GameFlow is a Javascript framework for the development of two-player, turn based web games. The framework consists of two main packages: `gameflow` and `gameflow-client`. The first provides a simple mechanism for running and developing a two-player game server. The second provides a suite of event-based methods to integrate games with a web client. This repository also contains multiple demo applications to showcase the functionality of GameFlow.
 
 ## Why GameFlow?
